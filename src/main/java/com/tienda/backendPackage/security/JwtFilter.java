@@ -14,7 +14,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import com.tienda.backendPackage.model.Usuario;
 import com.tienda.backendPackage.repository.UsuarioRepository;
 
-import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -38,19 +37,22 @@ public class JwtFilter extends OncePerRequestFilter {
         String authHeader = request.getHeader("Authorization");
 
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            String token = authHeader.substring(7);
+            String token = authHeader.substring(7).trim();
             try {
                 String correo = jwtUtils.extractUsername(token);
+                System.out.println(">>> [1] CORREO TOKEN: " + correo);
 
                 if (correo != null
                         && SecurityContextHolder.getContext().getAuthentication() == null
                         && !jwtUtils.isTokenExpired(token)) {
 
                     Usuario usuario = usuarioRepository.findByCorreo(correo).orElse(null);
+                    System.out.println(">>> [2] USUARIO BD: " + (usuario != null ? usuario.getCorreo() + " | ROL=" + usuario.getRol() : "NULL"));
 
                     if (usuario != null && jwtUtils.validateToken(token, usuario.getCorreo())) {
-                        String rol = usuario.getRol() != null ? usuario.getRol().toUpperCase() : "CLIENTE";
+                        String rol = usuario.getRol() != null ? usuario.getRol().toUpperCase().trim() : "CLIENTE";
                         String autoridad = rol.startsWith("ROLE_") ? rol : "ROLE_" + rol;
+                        System.out.println(">>> [3] AUTORIDAD OK: " + autoridad);
 
                         UsernamePasswordAuthenticationToken authToken =
                                 new UsernamePasswordAuthenticationToken(
@@ -63,9 +65,12 @@ public class JwtFilter extends OncePerRequestFilter {
                         SecurityContextHolder.getContext().setAuthentication(authToken);
                     }
                 }
-            } catch (JwtException | IllegalArgumentException ex) {
+            } catch (Exception ex) {
+                System.out.println(">>> [ERROR JWT]: " + ex.getClass().getSimpleName() + " - " + ex.getMessage());
                 SecurityContextHolder.clearContext();
             }
+        } else {
+            System.out.println(">>> [0] SIN TOKEN EN: " + request.getMethod() + " " + request.getRequestURI());
         }
 
         filterChain.doFilter(request, response);
