@@ -41,12 +41,15 @@ public class SecurityConfig {
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers("/api/v1/auth/**", "/swagger-ui/**", "/v3/api-docs/**", "/h2-console/**").permitAll()
+                .requestMatchers("/api/v1/auth/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/h2-console/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/productos/**", "/api/v1/categorias/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/productos/**").hasAnyAuthority("ROLE_ADMIN", "ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/productos/**").hasAnyAuthority("ROLE_ADMIN", "ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/productos/**").hasAnyAuthority("ROLE_ADMIN", "ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/v1/ordenes").authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/v1/ordenes/**").authenticated()
-                .requestMatchers("/api/v1/usuarios/**").hasRole("ADMIN")
-                .anyRequest().hasRole("ADMIN")
+                .requestMatchers("/api/v1/usuarios/**").hasAnyAuthority("ROLE_ADMIN", "ADMIN")
+                .anyRequest().hasAnyAuthority("ROLE_ADMIN", "ADMIN")
             )
             .headers(h -> h.frameOptions(f -> f.disable()))
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
